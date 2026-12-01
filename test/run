@@ -10,6 +10,7 @@ export PATH="$(cd "$(dirname "$0")/../bin" && pwd):$PATH"
 
 sandbox=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$sandbox"' EXIT
+export HOME=$sandbox
 failures=0
 
 check() {
@@ -123,6 +124,15 @@ td=$(git wt --from HEAD fix td2 2>/dev/null)
 git wt -c fix td2 >/dev/null 2>&1
 check "-c runs bin/worktree-teardown" [ "$(tail -n 1 "$sandbox/torn")" = "$td" ]
 git checkout -q master
+
+mkdir "$sandbox/.puma-dev"
+ln -s "$sandbox/app" "$sandbox/.puma-dev/app"
+pd=$(git wt --from HEAD feat pd 2>/dev/null)
+check "links a worktree under the main checkout's puma-dev app" [ "$sandbox/.puma-dev/pd.app" -ef "$pd" ]
+git wt -r feat pd >/dev/null 2>&1
+check "--remove unlinks it from puma-dev" [ ! -L "$sandbox/.puma-dev/pd.app" -a -L "$sandbox/.puma-dev/app" ]
+rm "$sandbox/.puma-dev/app"
+check "skips puma-dev when the main checkout isn't linked" [ -z "$(ls -A "$sandbox/.puma-dev")" -a -d "$(git wt --from HEAD feat nopd 2>/dev/null)" ]
 
 mkdir "$sandbox/fakebin"
 printf '#!/bin/sh\ntouch bundled\n' >"$sandbox/fakebin/bundle"

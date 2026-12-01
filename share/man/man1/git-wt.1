@@ -75,6 +75,15 @@ Clones
 (local Active Storage blobs and Rails 8 SQLite databases) using APFS
 copy-on-write, falling back to a plain copy.
 .It
+If a link in
+.Pa ~/.puma-dev
+points at the main checkout, say
+.Pa app ,
+links the worktree as
+.Ar name Ns .app ,
+so puma-dev serves it at
+.Lk https:// Ns Ar name Ns .app.test .
+.It
 Runs the repository's
 .Pa bin/worktree-setup ,
 or
@@ -96,6 +105,9 @@ if there is one, inside that worktree.
 Use it to undo what the setup hook made, such as a per-worktree database.
 It never runs for a worktree with modified or untracked files, and if it
 fails, the worktree is kept.
+After it, any
+.Pa ~/.puma-dev
+links to the worktree are removed.
 .Sh OPTIONS
 .Bl -tag -width Ds
 .It Fl f , Fl -from Ar ref

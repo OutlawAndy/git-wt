@@ -83,6 +83,7 @@ See `man git-wt` for the details.
 - Copies of the gitignored files a fresh checkout lacks, when they exist: _config/master.key_, _config/credentials/{development,test}.key_, _.env_, _.env.local_, _.env.development.local_, _.env.test.local_, _.env_overrides.rb_ and _.vscode/settings.json_.
 - A copy-on-write clone of _storage/_, so local Active Storage attachments still show up. On Rails 8 this also gives each worktree its own SQLite databases.
 - A `PORT` derived from the branch name (3001–3900), so dev servers in different worktrees don't collide.
+- A [puma-dev] link, when the main checkout already has one. If `~/.puma-dev/app` points at your app, `wt feat 1234-login` is served at `https://1234-login.app.test`. Removing the worktree removes the link.
 - Your app's setup, run in the new worktree. See [Hooks](#hooks).
 
 Your repo's `post-checkout` hook, if it has one, runs before all of this. If it fails, **git-wt** warns and carries on, since the worktree already exists.
@@ -163,3 +164,4 @@ To release, run the **Release** workflow from the Actions tab and pick a version
 **git-wt** is [MIT-licensed](LICENSE), open-source software.
 
 [dotenv]: https://github.com/bkeepers/dotenv
+[puma-dev]: https://github.com/puma/puma-dev

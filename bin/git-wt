@@ -226,12 +226,41 @@ teardown() {
         say "${red}✖  $1 has uncommitted changes${reset}"
         return 1
     fi
-    [ -x "$1/bin/worktree-teardown" ] || return 0
-    say "${cyan}⚙  Tearing down via bin/worktree-teardown…${reset}"
-    if ! (cd "$1" && ./bin/worktree-teardown >&2); then
-        say "${red}✖  bin/worktree-teardown failed — kept $1${reset}"
-        return 1
+    if [ -x "$1/bin/worktree-teardown" ]; then
+        say "${cyan}⚙  Tearing down via bin/worktree-teardown…${reset}"
+        if ! (cd "$1" && ./bin/worktree-teardown >&2); then
+            say "${red}✖  bin/worktree-teardown failed — kept $1${reset}"
+            return 1
+        fi
     fi
+    local link
+    for link in $(puma_dev_links "$1"); do
+        rm "$puma_dev/$link"
+        say "${dim}🔗  Unlinked https://$link.test${reset}"
+    done
+}
+
+# puma-dev serves each symlink in ~/.puma-dev as <link>.test, trying the full
+# host before its parent domains, so a worktree linked as <name>.<app> answers
+# at <name>.<app>.test without touching <app>.test.
+puma_dev=$HOME/.puma-dev
+
+# Names of the puma-dev links that point at directory $1.
+puma_dev_links() {
+    local link
+    for link in "$puma_dev"/*; do
+        if [ -L "$link" ] && [ "$link" -ef "$1" ]; then printf '%s\n' "${link##*/}"; fi
+    done
+}
+
+# Serves the worktree with puma-dev, when the main checkout already is.
+link_puma_dev() {
+    local app
+    app=$(puma_dev_links "$main_root" | head -n 1)
+    [ -n "$app" ] || return 0
+    puma_dev_host="$name.$app.test"
+    ln -sfn "$worktree_path" "$puma_dev/$name.$app"
+    say "${dim}🔗  Linked https://$puma_dev_host${reset}"
 }
 
 remove_worktrees() {
@@ -332,6 +361,7 @@ export PORT=$dev_port
 
 provision() {
     cd "$worktree_path"
+    link_puma_dev
 
     # Provision via the project's own setup hook. The repo owns what "set up"
     # means (deps, per-worktree DBs, assets, …); we just run it.
@@ -355,8 +385,11 @@ provision() {
     fi
 }
 
+puma_dev_host=
 ready() {
-    if [ -x bin/dev ]; then
+    if [ -n "$puma_dev_host" ]; then
+        say "${green}✔  Ready${reset} ${dim}— https://$puma_dev_host${reset}"
+    elif [ -x bin/dev ]; then
         say "${green}✔  Ready${reset} ${dim}— dev server: PORT=$dev_port bin/dev${reset}"
     else
         say "${green}✔  Ready${reset}"
